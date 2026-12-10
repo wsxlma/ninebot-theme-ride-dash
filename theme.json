@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "ride_dash_eva",
-  "version": "1.7.0",
+  "version": "1.7.1",
   "minAppVersion": "1.7.0",
   "name": "RIDE DASH",
   "shortTag": "EVA 仪表",
@@ -11,9 +11,17 @@
   "authorUrl": "https://github.com/wsxlma",
   "license": "GPL-3.0-only",
   "appearance": "dark",
-  "brands": ["all"],
-  "screens": ["all"],
-  "tags": ["scifi", "mechanical", "racing"],
+  "brands": [
+    "all"
+  ],
+  "screens": [
+    "all"
+  ],
+  "tags": [
+    "scifi",
+    "mechanical",
+    "racing"
+  ],
   "entryFile": "RideDashTheme.swift",
   "entry": "drawRideDashTheme",
   "nitroEntry": "drawRideDashNitroEffect",

@@ -134,11 +134,15 @@ private func rdText(
     strokeColor: DashColor? = nil,
     strokeWidthPercent: Double = 0.0
 ) {
+    // 主题包不允许内置字体文件，统一使用宿主内置 MECHA（Chakra Petch Bold）做 EVA 机械感。
+    canvas.save()
+    canvas.setFontDesign(design: DashFontDesign.mecha)
     canvas.drawText(
         text: text, x: x, y: y, size: size * rdFontScale, weight: weight, color: color, align: align,
         monoDigits: monoDigits, glowColor: glowColor, skew: skew, kern: kern,
         strokeColor: strokeColor, strokeWidthPercent: strokeWidthPercent
     )
+    canvas.restore()
 }
 
 // 氮气页按实机反馈单独使用 1.10 倍；主界面与其余场景仍保持 1.15 倍。
@@ -154,10 +158,13 @@ private func rdNitroText(
     skew: Double = 0.0,
     kern: Double = 0.0
 ) {
+    canvas.save()
+    canvas.setFontDesign(design: DashFontDesign.mecha)
     canvas.drawText(
         text: text, x: x, y: y, size: size * rdNitroFontScale, weight: weight, color: color, align: align,
         skew: skew, kern: kern
     )
+    canvas.restore()
 }
 
 private let rdGlyphs: [RdGlyph] = [
@@ -1260,7 +1267,7 @@ private func rdBottomRow(
         lineWidth: 1.2, cap: DashLineCap.butt, join: DashLineJoin.miter, dash: nil
     )
     rdText(canvas: canvas,
-        text: "SYNC", x: 312.0, y: 432.0,
+        text: "同步", x: 312.0, y: 432.0,
         size: 8.0, weight: DashFontWeight.heavy, color: pal.orange,
         align: DashTextAlign.left, kern: 0.8
     )

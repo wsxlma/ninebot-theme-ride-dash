@@ -279,6 +279,7 @@ private func rdResolveGear(label: String) -> RdGear {
 private struct RdLayout {
     let bandTopY: Double
     let bandTopH: Double
+    let nativeBar: Bool
     let statusCy: Double
     let readyCx: Double
     let readyCy: Double
@@ -322,6 +323,7 @@ private func rdLayout(sp: DashScreenProfile, uni: Double, offX: Double, offY: Do
         return RdLayout(
             bandTopY: bandY,
             bandTopH: bandH,
+            nativeBar: true,
             statusCy: statusCy,
             readyCx: 424.0,
             readyCy: statusCy,
@@ -350,6 +352,7 @@ private func rdLayout(sp: DashScreenProfile, uni: Double, offX: Double, offY: Do
     return RdLayout(
         bandTopY: bandY,
         bandTopH: 20.8,
+        nativeBar: false,
         statusCy: statusCy,
         readyCx: 424.0,
         readyCy: 15.5 + shift,
@@ -839,18 +842,45 @@ private func rdStatusRow(
     pal: RdPalette,
     clock: String,
     tempText: String,
+    voltText: String,
     ready: Bool,
     signalLevel: Int,
     bleOn: Bool
 ) {
     let cy = lay.statusCy
-    rdText(canvas: canvas,
-        text: clock, x: 15.8, y: cy,
-        size: 25.0, weight: DashFontWeight.heavy, color: pal.orange,
-        align: DashTextAlign.left, skew: -0.20
-    )
-    rdSignalBars(canvas: canvas, x: 112.5, y: cy + 8.0, level: signalLevel, color: pal.orange, dim: withAlpha(pal.orange, 0.28))
-    rdBluetoothIcon(canvas: canvas, cx: 145.0, cy: cy, color: bleOn ? pal.blue : withAlpha(pal.blue, 0.30))
+    if lay.nativeBar {
+        // 九号原车顶栏已经显示「蓝牙 / 信号 / 时间」，再画一遍只是占地方。
+        // 左上角改由主电压接管时钟的位置，沿用同一档字号与斜切，读数一眼可辨，也不留空洞。
+        if strLen(voltText) > 0 {
+            rdText(canvas: canvas,
+                text: voltText, x: 15.8, y: cy,
+                size: 25.0, weight: DashFontWeight.heavy, color: pal.orange,
+                align: DashTextAlign.left, skew: -0.20
+            )
+        } else {
+            rdText(canvas: canvas,
+                text: "--V", x: 15.8, y: cy,
+                size: 25.0, weight: DashFontWeight.heavy, color: withAlpha(pal.orange, 0.45),
+                align: DashTextAlign.left, skew: -0.20
+            )
+        }
+    } else {
+        // 极核 / 全屏等没有原车顶栏的屏幕：时钟、信号、蓝牙仍由主题自绘。
+        rdText(canvas: canvas,
+            text: clock, x: 15.8, y: cy,
+            size: 25.0, weight: DashFontWeight.heavy, color: pal.orange,
+            align: DashTextAlign.left, skew: -0.20
+        )
+        rdSignalBars(canvas: canvas, x: 112.5, y: cy + 8.0, level: signalLevel, color: pal.orange, dim: withAlpha(pal.orange, 0.28))
+        rdBluetoothIcon(canvas: canvas, cx: 145.0, cy: cy, color: bleOn ? pal.blue : withAlpha(pal.blue, 0.30))
+        if strLen(voltText) > 0 {
+            rdText(canvas: canvas,
+                text: voltText, x: 171.0, y: 88.0,
+                size: 15.0, weight: DashFontWeight.heavy, color: pal.orangeDim,
+                align: DashTextAlign.left, kern: 0.4
+            )
+        }
+    }
 
     if ready {
         rdParallelogram(canvas: canvas, x: lay.readyCx - 62.0, y: lay.readyCy - 14.0, w: 118.0, h: 28.0, slant: 6.7, color: pal.green)
@@ -873,34 +903,28 @@ private func rdStatusRow(
 
 private func rdLeftBlock(
     canvas: DashCanvas,
+    lay: RdLayout,
     pal: RdPalette,
     pct: Int,
     hasPct: Bool,
-    voltText: String,
     rangeKm: Double,
     hasRange: Bool,
     nitroPct: Double,
     hasNitro: Bool,
     powerFrac: Double
 ) {
+    // 有原车顶栏时电压已升为左上主读数，整列标题跟着左对齐到同一竖线；没有顶栏的屏幕保持原位置。
+    let headX = lay.nativeBar ? 15.8 : 74.0
     rdText(canvas: canvas,
-        text: "內部電源", x: 74.0, y: 110.0,
+        text: "內部電源", x: headX, y: 110.0,
         size: 14.0, weight: DashFontWeight.bold, color: pal.orange,
         align: DashTextAlign.left
     )
     rdText(canvas: canvas,
-        text: "BATTERY", x: 145.0, y: 110.5,
+        text: "BATTERY", x: headX + 71.0, y: 110.5,
         size: 10.0, weight: DashFontWeight.bold, color: pal.orangeDim,
         align: DashTextAlign.left, kern: 0.6
     )
-    if strLen(voltText) > 0 {
-        // 电压独立上移一行，避免放大后与 BATTERY 及主车速幽灵数字争抢同一行。
-        rdText(canvas: canvas,
-            text: voltText, x: 171.0, y: 88.0,
-            size: 15.0, weight: DashFontWeight.heavy, color: pal.orangeDim,
-            align: DashTextAlign.left, kern: 0.4
-        )
-    }
 
     // 功率标签 + 左缘竖条
     rdText(canvas: canvas,
@@ -1689,9 +1713,13 @@ public func drawRideDashTheme(
         if let t = s.weather.temperatureC {
             tempText = fmt0(t) + "°C"
         }
+        var voltText = ""
+        if let vt = resolveBatteryPresentation(s: s).voltageText {
+            voltText = vt
+        }
         rdStatusRow(
             canvas: canvas, lay: lay, pal: pal,
-            clock: snapshotClockText(s), tempText: tempText,
+            clock: snapshotClockText(s), tempText: tempText, voltText: voltText,
             ready: powerOn && s.bleConnected, signalLevel: signalLevel, bleOn: s.bleConnected
         )
 
@@ -1708,14 +1736,9 @@ public func drawRideDashTheme(
             rangeKm = r
             hasRange = true
         }
-        var voltText = ""
-        if let vt = resolveBatteryPresentation(s: s).voltageText {
-            voltText = vt
-        }
         rdLeftBlock(
-            canvas: canvas, pal: pal,
+            canvas: canvas, lay: lay, pal: pal,
             pct: pct, hasPct: hasPct,
-            voltText: voltText,
             rangeKm: rangeKm, hasRange: hasRange,
             nitroPct: s.nitro.levelPercent, hasNitro: s.nitro.hasTank,
             powerFrac: ctx.fx.loadOutFrac
